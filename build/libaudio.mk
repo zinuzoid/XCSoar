@@ -26,7 +26,8 @@ AUDIO_SOURCES = \
 ifeq ($(TARGET),ANDROID)
 AUDIO_SOURCES += \
 	$(AUDIO_SRC_DIR)/AndroidPCMPlayer.cpp \
-	$(AUDIO_SRC_DIR)/SLES/Init.cpp
+	$(AUDIO_SRC_DIR)/SLES/Init.cpp \
+	$(AUDIO_SRC_DIR)/AAudioPCMPlayer.cpp
 else
 
 AUDIO_SOURCES += \
@@ -53,6 +54,11 @@ endif
 AUDIO_CPPFLAGS_INTERNAL = $(SDL_CPPFLAGS)
 AUDIO_CPPFLAGS = $(ALSA_CPPFLAGS)
 AUDIO_LDLIBS = $(ALSA_LDLIBS)
+
+ifeq ($(TARGET),ANDROID)
+# for AAudioPCMPlayer (task bearing audio)
+AUDIO_LDLIBS += -laaudio
+endif
 
 $(eval $(call link-library,libaudio,AUDIO))
 
