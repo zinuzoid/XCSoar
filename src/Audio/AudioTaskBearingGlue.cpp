@@ -23,13 +23,17 @@ Copyright_License {
 
 #include "AudioTaskBearingGlue.hpp"
 #include "PCMPlayer.hpp"
-#include "PCMPlayerFactory.hpp"
 #include "VarioSynthesiser.hpp"
 #include "VarioSettings.hpp"
 #include "Math/Util.hpp"
 
 #ifdef ANDROID
-#include "SLES/Init.hpp"
+/* not using OpenSL/ES (AndroidPCMPlayer) here: its engine is a
+   per-process singleton owned by the audio vario, and a second user
+   would destroy it while the vario still uses it */
+#include "AAudioPCMPlayer.hpp"
+#else
+#include "PCMPlayerFactory.hpp"
 #endif
 
 #include <cassert>
@@ -37,7 +41,7 @@ Copyright_License {
 static constexpr unsigned sample_rate = 44100;
 
 #ifdef ANDROID
-static bool have_sles;
+static bool have_audio;
 #endif
 
 static PCMPlayer *player;
@@ -47,7 +51,7 @@ bool
 AudioTaskBearingGlue::HaveAudioVario()
 {
 #ifdef ANDROID
-  return have_sles;
+  return have_audio;
 #else
   return true;
 #endif
@@ -60,18 +64,19 @@ AudioTaskBearingGlue::Initialise()
   assert(synthesiser == nullptr);
 
 #ifdef ANDROID
-  have_sles = SLES::Initialise();
-  if (!have_sles)
-    return;
-#endif
-
+  have_audio = true;
+  player = new AAudioPCMPlayer();
+#else
   player = PCMPlayerFactory::CreateInstance();
+#endif
   synthesiser = new VarioSynthesiser(sample_rate);
 }
 
 void
 AudioTaskBearingGlue::Deinitialise()
 {
+  if (player != nullptr)
+    player->Stop();
   delete player;
   player = nullptr;
   delete synthesiser;
@@ -82,7 +87,7 @@ void
 AudioTaskBearingGlue::Configure(const VarioSoundSettings &settings)
 {
 #ifdef ANDROID
-  if (!have_sles)
+  if (!have_audio)
     return;
 #endif
 
@@ -106,7 +111,7 @@ void
 AudioTaskBearingGlue::SetValue(double vario)
 {
 #ifdef ANDROID
-  if (!have_sles)
+  if (!have_audio)
     return;
 #endif
 
@@ -120,7 +125,7 @@ void
 AudioTaskBearingGlue::NoValue()
 {
 #ifdef ANDROID
-  if (!have_sles)
+  if (!have_audio)
     return;
 #endif
 
