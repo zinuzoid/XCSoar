@@ -3,7 +3,12 @@
 
 package org.xcsoar;
 
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.os.Build;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.View;
 
@@ -36,5 +41,38 @@ class WindowUtil {
   }
 
   static void leaveFullScreenMode(Window window, int preserveFlags) {
+  }
+
+  /**
+   * With targetSdkVersion 35 or later, Android 15 (API 35) draws all
+   * windows "edge-to-edge", i.e. below the (transparent) system bars
+   * and into the display cutout.  This method keeps our content out
+   * of these areas and paints them black.
+   *
+   * Must be called after Window.setContentView().
+   */
+  static void avoidSystemBars(Window window) {
+    if (Build.VERSION.SDK_INT < 35)
+      /* older versions do that automatically */
+      return;
+
+    final View content = window.findViewById(android.R.id.content);
+    content.setBackgroundColor(Color.BLACK);
+    content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+        @Override
+        public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+          final Insets i = insets.getInsets(WindowInsets.Type.systemBars() |
+                                            WindowInsets.Type.displayCutout());
+          v.setPadding(i.left, i.top, i.right, i.bottom);
+          return WindowInsets.CONSUMED;
+        }
+      });
+
+    /* use light icons on the black background */
+    final WindowInsetsController controller = window.getInsetsController();
+    if (controller != null)
+      controller.setSystemBarsAppearance(0,
+                                         WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS |
+                                         WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
   }
 }

@@ -315,7 +315,7 @@ endif
 ifeq ($(TARGET),ANDROID)
   ANDROID_NDK ?= $(HOME)/opt/android-ndk-r27c
 
-  ANDROID_SDK_PLATFORM = android-34
+  ANDROID_SDK_PLATFORM = android-36
   ANDROID_NDK_API = 27
 
   # The naming of CPU ABIs, architectures, and various NDK directory names is an unholy mess.
@@ -544,6 +544,13 @@ endif
 
 ifeq ($(TARGET),ANDROID)
   TARGET_LDFLAGS += -Wl,--no-undefined
+
+  # Support devices with 16 kB memory pages; Google Play requires this
+  # for targetSdkVersion 35 and later.  (This is the default since NDK
+  # r28.)
+  ifneq ($(filter y,$(AARCH64) $(X64)),)
+    TARGET_LDFLAGS += -Wl,-z,max-page-size=16384
+  endif
 
   ifeq ($(ARMV7),y)
     TARGET_LDFLAGS += -Wl,--fix-cortex-a8

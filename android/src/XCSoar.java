@@ -11,6 +11,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.content.DialogInterface;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Html;
 import android.text.method.LinkMovementMethod;
@@ -76,14 +77,12 @@ public class XCSoar extends Activity implements PermissionManager {
     Log.d(TAG, "FINGERPRINT=" + Build.FINGERPRINT);
 
     if (!Loader.loaded) {
-      TextView tv = new TextView(this);
-      tv.setText("Failed to load the native XCSoar libary.\n" +
+      showMessage("Failed to load the native XCSoar libary.\n" +
                  "Report this problem to us, and include the following information:\n" +
                  "ABI=" + Build.CPU_ABI + "\n" +
                  "PRODUCT=" + Build.PRODUCT + "\n" +
                  "FINGERPRINT=" + Build.FINGERPRINT + "\n" +
                  "error=" + Loader.error);
-      setContentView(tv);
       return;
     }
 
@@ -98,9 +97,12 @@ public class XCSoar extends Activity implements PermissionManager {
     final Window window = getWindow();
     window.requestFeature(Window.FEATURE_NO_TITLE);
 
-    TextView tv = new TextView(this);
-    tv.setText("Loading XCSoar...");
-    setContentView(tv);
+    showMessage("Loading XCSoar...");
+
+    WindowUtil.avoidSystemBars(window);
+
+    if (Build.VERSION.SDK_INT >= 36)
+      BackHandler.register(this);
 
     /* after setContentView(), Android has initialised a few default
        window flags, which we now remember for
@@ -126,12 +128,23 @@ public class XCSoar extends Activity implements PermissionManager {
     return registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
   }
 
+  /**
+   * Replace the window contents with a text message.
+   */
+  private void showMessage(String text) {
+    TextView tv = new TextView(this);
+    /* explicit colors because the window background may be black, see
+       WindowUtil.avoidSystemBars() */
+    tv.setBackgroundColor(Color.WHITE);
+    tv.setTextColor(Color.BLACK);
+    tv.setText(text);
+    setContentView(tv);
+  }
+
   private void quit() {
     nativeView = null;
 
-    TextView tv = new TextView(XCSoar.this);
-    tv.setText("Shutting down XCSoar...");
-    setContentView(tv);
+    showMessage("Shutting down XCSoar...");
 
     finish();
   }
@@ -145,9 +158,7 @@ public class XCSoar extends Activity implements PermissionManager {
   final Handler errorHandler = new Handler() {
     public void handleMessage(Message msg) {
       nativeView = null;
-      TextView tv = new TextView(XCSoar.this);
-      tv.setText(msg.obj.toString());
-      setContentView(tv);
+      showMessage(msg.obj.toString());
     }
   };
 
@@ -210,10 +221,8 @@ public class XCSoar extends Activity implements PermissionManager {
        long as external storage is being forwarded to a PC */
     String state = Environment.getExternalStorageState();
     if (!Environment.MEDIA_MOUNTED.equals(state)) {
-      TextView tv = new TextView(this);
-      tv.setText("External storage is not available (state='" + state
+      showMessage("External storage is not available (state='" + state
                  + "').  Please turn off USB storage.");
-      setContentView(tv);
       return;
     }
 
@@ -287,6 +296,19 @@ public class XCSoar extends Activity implements PermissionManager {
 
     super.onDestroy();
     System.exit(0);
+  }
+
+  /**
+   * The "back" button or gesture was used.  Only called by
+   * #BackHandler, i.e. on Android versions which do not deliver
+   * KEYCODE_BACK to onKeyDown().
+   */
+  void onBack() {
+    if (nativeView != null) {
+      nativeView.onKeyDown(KeyEvent.KEYCODE_BACK, null);
+      nativeView.onKeyUp(KeyEvent.KEYCODE_BACK, null);
+    } else
+      finish();
   }
 
   @Override public boolean onKeyDown(int keyCode, final KeyEvent event) {

@@ -4,8 +4,8 @@ set -e
 
 # set ANDROID variables
 ANDROID_SDK_TOOLS_VERSION=13114758_latest
-ANDROID_BUILD_TOOLS_VERSION=34.0.0
-ANDROID_PLATFORM_VERSION=34
+ANDROID_BUILD_TOOLS_VERSION=36.0.0
+ANDROID_PLATFORM_VERSION=36
 ANDROID_NDK_VERSION=r27c
 ANDROID_REPO_URL=https://dl.google.com/android/repository
 ANDROID_SDK_DIR=~/opt/android-sdk-linux
@@ -35,7 +35,7 @@ else
 
   mkdir -p "${ANDROID_SDK_DIR}"/licenses
   cd "${ANDROID_SDK_DIR}"
-  unzip "${ANDROID_SDK_TMP_ZIP}"
+  unzip -o "${ANDROID_SDK_TMP_ZIP}"
 
   rm "${ANDROID_SDK_TMP_ZIP}"
 

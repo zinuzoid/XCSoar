@@ -41,6 +41,13 @@
                  android:resource="@xml/usb_device_filter" />
       <meta-data android:name="android.max_aspect"
                  android:value="2.1"/>
+
+      <!-- Android 16 / targetSdkVersion 36 ignores
+           setRequestedOrientation() on large screens; opt out, or
+           else the "display orientation" setting has no effect on
+           tablets.  This opt-out goes away with targetSdkVersion 37. -->
+      <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true"/>
     </activity>
 
     <service android:name="org.xcsoar.testing.MyService" android:foregroundServiceType="location"/>
@@ -76,7 +83,7 @@
     </provider>
   </application>
 
-  <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34"/>
+  <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36"/>
 
   <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
                    android:usesPermissionFlags="neverForLocation"/>
