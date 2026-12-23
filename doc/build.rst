@@ -180,14 +180,14 @@ On Debian::
 
 The required Android SDK components are:
 
-- Android SDK Build-Tools 36.0.0
+- Android SDK Build-Tools 33.0.2
 
-- SDK Platform 36
+- SDK Platform 33
 
 These can be installed from the Android Studio SDK Manager, or using the
 SDK command line tools:
 
-tools/bin/sdkmanager  "build-tools;36.0.0"  "platforms;android-36"
+tools/bin/sdkmanager  "build-tools;33.0.2"  "platforms;android-33"
 
 The ``Makefile`` assumes that the Android SDK is installed in
 ``~/opt/android-sdk-linux`` and the NDK is installed in

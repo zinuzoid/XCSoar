@@ -5,6 +5,9 @@ package org.xcsoar;
 
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -57,12 +60,20 @@ class WindowUtil {
       return;
 
     final View content = window.findViewById(android.R.id.content);
-    content.setBackgroundColor(Color.BLACK);
     content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
         @Override
         public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
           final Insets i = insets.getInsets(WindowInsets.Type.systemBars() |
                                             WindowInsets.Type.displayCutout());
+
+          /* black behind the system bars, white behind our content */
+          final LayerDrawable background = new LayerDrawable(new Drawable[] {
+              new ColorDrawable(Color.BLACK),
+              new ColorDrawable(Color.WHITE),
+            });
+          background.setLayerInset(1, i.left, i.top, i.right, i.bottom);
+          v.setBackground(background);
+
           v.setPadding(i.left, i.top, i.right, i.bottom);
           return WindowInsets.CONSUMED;
         }

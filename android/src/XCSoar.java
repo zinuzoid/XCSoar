@@ -11,7 +11,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.content.DialogInterface;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Html;
 import android.text.method.LinkMovementMethod;
@@ -77,12 +76,14 @@ public class XCSoar extends Activity implements PermissionManager {
     Log.d(TAG, "FINGERPRINT=" + Build.FINGERPRINT);
 
     if (!Loader.loaded) {
-      showMessage("Failed to load the native XCSoar libary.\n" +
+      TextView tv = new TextView(this);
+      tv.setText("Failed to load the native XCSoar libary.\n" +
                  "Report this problem to us, and include the following information:\n" +
                  "ABI=" + Build.CPU_ABI + "\n" +
                  "PRODUCT=" + Build.PRODUCT + "\n" +
                  "FINGERPRINT=" + Build.FINGERPRINT + "\n" +
                  "error=" + Loader.error);
+      setContentView(tv);
       return;
     }
 
@@ -97,7 +98,9 @@ public class XCSoar extends Activity implements PermissionManager {
     final Window window = getWindow();
     window.requestFeature(Window.FEATURE_NO_TITLE);
 
-    showMessage("Loading XCSoar...");
+    TextView tv = new TextView(this);
+    tv.setText("Loading XCSoar...");
+    setContentView(tv);
 
     WindowUtil.avoidSystemBars(window);
 
@@ -128,23 +131,12 @@ public class XCSoar extends Activity implements PermissionManager {
     return registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
   }
 
-  /**
-   * Replace the window contents with a text message.
-   */
-  private void showMessage(String text) {
-    TextView tv = new TextView(this);
-    /* explicit colors because the window background may be black, see
-       WindowUtil.avoidSystemBars() */
-    tv.setBackgroundColor(Color.WHITE);
-    tv.setTextColor(Color.BLACK);
-    tv.setText(text);
-    setContentView(tv);
-  }
-
   private void quit() {
     nativeView = null;
 
-    showMessage("Shutting down XCSoar...");
+    TextView tv = new TextView(XCSoar.this);
+    tv.setText("Shutting down XCSoar...");
+    setContentView(tv);
 
     finish();
   }
@@ -158,7 +150,9 @@ public class XCSoar extends Activity implements PermissionManager {
   final Handler errorHandler = new Handler() {
     public void handleMessage(Message msg) {
       nativeView = null;
-      showMessage(msg.obj.toString());
+      TextView tv = new TextView(XCSoar.this);
+      tv.setText(msg.obj.toString());
+      setContentView(tv);
     }
   };
 
@@ -221,8 +215,10 @@ public class XCSoar extends Activity implements PermissionManager {
        long as external storage is being forwarded to a PC */
     String state = Environment.getExternalStorageState();
     if (!Environment.MEDIA_MOUNTED.equals(state)) {
-      showMessage("External storage is not available (state='" + state
+      TextView tv = new TextView(this);
+      tv.setText("External storage is not available (state='" + state
                  + "').  Please turn off USB storage.");
+      setContentView(tv);
       return;
     }
 
