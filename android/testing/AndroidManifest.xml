@@ -11,7 +11,20 @@
       android:appCategory="maps"
       android:icon="@drawable/icon"
       android:label="@string/app_name"
-      android:theme="@style/AppTheme">
+      android:theme="@style/AppTheme"
+      android:enableOnBackInvokedCallback="false">
+    <!-- enableOnBackInvokedCallback: with targetSdkVersion 36, Android
+         16 would otherwise stop sending KEYCODE_BACK, which XCSoar
+         handles as "escape" -->
+
+    <!-- with targetSdkVersion 36, Android 16 would otherwise ignore
+         setRequestedOrientation() on tablets and foldables, breaking
+         the display orientation setting; this opt-out has no effect
+         from targetSdkVersion 37 on -->
+    <property
+        android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+        android:value="true"/>
+
     <activity android:name="org.xcsoar.testing.XCSoar"
               android:exported="true"
               android:label="@string/app_name_testing"
@@ -79,7 +92,7 @@
     </provider>
   </application>
 
-  <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
+  <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36"/>
 
   <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
                    android:usesPermissionFlags="neverForLocation"/>
