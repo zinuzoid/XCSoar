@@ -55,6 +55,7 @@ SkysightRequest::FileHandler::OnHeaders(unsigned status,
     content_encoding = it->second.data();
   }
   LogFormat("FileHandler::OnHeaders status:%d content-encoding:%s", status, content_encoding.data());
+  header_status = status;
 }
 
 void
@@ -87,6 +88,12 @@ size_t
 SkysightRequest::FileHandler::GetReceived() const
 {
   return received;
+}
+
+unsigned
+SkysightRequest::FileHandler::GetHeaderStatus() const
+{
+  return header_status;
 }
 
 size_t
@@ -335,7 +342,23 @@ SkysightRequest::RequestToFile()
     success = false;
   file = nullptr;
 
+  /* curl reports a transfer as successful regardless of the HTTP status,
+     so an error page would otherwise replace the (possibly still good)
+     file at final_path; redirects are not followed, so only 2xx carries
+     the requested data */
+  const unsigned header_status = handler.GetHeaderStatus();
+  if (success && (header_status < 200 || header_status >= 300)) {
+    LogFormat("SkysightRequest::RequestToFile HTTP status %u, discarding response", header_status);
+    success = false;
+  }
+
   if (!success) File::Delete(temp_path);
+
+  if (header_status == 429) {
+    // Skysight asked us to stop the session if 429 was returned
+    LogFormat("SkysightRequest::RequestToFile Received 429 EmergencyStop signal from Skysight.");
+    return Status::EmergencyStop;
+  }
 
   if (success) {
     if (!File::Delete(final_path) && File::ExistsAny(final_path)) {

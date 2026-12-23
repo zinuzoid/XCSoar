@@ -59,6 +59,7 @@ public:
   class FileHandler final: public CurlResponseHandler {
     FILE *file;
     size_t received = 0;
+    unsigned header_status = 0;
     Mutex mutex;
     Cond cond;
 
@@ -71,6 +72,7 @@ public:
     // void DataReceived(const void *data, size_t length) override;
     // void ResponseReceived(int64_t content_length) override;
     size_t GetReceived() const;
+    unsigned GetHeaderStatus() const;
     void OnData(std::span<const std::byte> data) override;
     void OnHeaders(unsigned status, Curl::Headers &&headers) override;
     void OnEnd() override;
