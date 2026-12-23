@@ -1,0 +1,6 @@
+SkysightEmail="test@example.com"
+SkysightPassword="dummy"
+SkysightRegion="EUROPE"
+SkysightActiveMetrics="wstar_bsratio"
+SkysightDisplayedMetric="wstar_bsratio"
+CloudEnabled="0"
