@@ -284,7 +284,9 @@ SkysightRequest::RequestToFile()
   if (file == nullptr)
     return Status::Error;
 
-  AtScopeExit(file) {
+  /* capture by reference: the explicit fclose() below resets "file" to
+     nullptr, and this guard must see that or it closes it again */
+  AtScopeExit(&file) {
     if (file != nullptr)
       fclose(file);
   };
