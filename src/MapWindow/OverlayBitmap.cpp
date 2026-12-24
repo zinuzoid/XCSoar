@@ -157,11 +157,14 @@ MapOverlayBitmap::Draw([[maybe_unused]] Canvas &canvas,
       const auto v = GeoFrom2D(ring[i]);
 
       auto p = MapInQuadrilateral(bounds, v);
+
+      /* flip before scaling: the image may fill only a part of the
+         texture */
+      if (bitmap.IsFlipped())
+        p.y = 1 - p.y;
+
       coord[i].x = p.x * x_factor;
       coord[i].y = p.y * y_factor;
-
-      if (bitmap.IsFlipped())
-        coord[i].y = 1 - coord[i].y;
 
       vertices[i] = projection.GeoToScreen(v);
     }
