@@ -11,6 +11,8 @@
 #include "Language/Language.hpp"
 #include "UIGlobals.hpp"
 #include "util/NumberParser.hpp"
+#include "util/StaticString.hxx"
+#include "util/StringCompare.hxx"
 #include "Form/DataField/Enum.hpp"
 #include "Form/DataField/Listener.hpp"
 #include "DataGlobals.hpp"
@@ -60,8 +62,19 @@ FillRegionControl(WndProperty &wp, const TCHAR *setting)
   for (auto &i: skysight->GetRegions())
     df->addEnumText(i.first.c_str(), i.second.c_str());
 
-  // if old region doesn't exist any more this will fall back to first element
-  df->SetValue(setting);
+  if (!df->SetValue(setting)) {
+    /* the configured region is not in the list; show it anyway, or else
+       Save() would replace it with the first region of the list */
+    StaticString<96> label;
+    if (StringIsEmpty(setting))
+      label = _("Please select");
+    else
+      label.Format(_T("%s (%s)"), setting, _("not available"));
+
+    df->addEnumText(setting, label.c_str());
+    df->SetValue(setting);
+  }
+
   wp.RefreshDisplay();
 }
 

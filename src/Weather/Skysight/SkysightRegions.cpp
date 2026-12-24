@@ -26,13 +26,14 @@ Copyright_License {
 const SkysightRegionDetails skysight_region_defaults[] = {
 	{_T("South Africa"), "SANEW"},
 	{_T("Europe"), "EUROPE"},
-	{_T("Western US"), "WEST_US"},
-	{_T("Eastern US"), "EAST_US"},
+	{_T("United States"), "US"},
 	{_T("Argentina/Chile"), "ARGENTINA_CHILE"},
 	{_T("Brazil"), "BRAZIL"},
 	{_T("Japan"), "JAPAN"},
 	{_T("New Zealand"), "NZ"},
 	{_T("Western Australia"), "WA"},
 	{_T("Eastern Australia"), "EAST_AUS"},
+	{_T("HRRR"), "HRRR"},
+	{_T("ICONEU"), "ICONEU"},
 	{nullptr, nullptr}
 };

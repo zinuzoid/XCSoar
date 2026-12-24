@@ -74,7 +74,7 @@ public:
 			       const uint64_t time_index);
 
   std::map<tstring, tstring> GetRegions() {
-    return api->regions;
+    return api->GetRegions();
   }
 
   tstring GetRegion() {

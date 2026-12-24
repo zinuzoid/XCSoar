@@ -52,7 +52,6 @@ class SkysightAPI final {
   
 public:
   tstring region;
-  std::map<tstring, tstring> regions;
   std::vector<SkysightMetric> metrics;
 
   SkysightAPI(tstring _region);
@@ -66,6 +65,12 @@ public:
   bool TryGetLastUpdate(const TCHAR *const id, uint64_t &out) const;
   bool MetricExists(const tstring id);
   int NumMetrics();
+
+  std::map<tstring, tstring> GetRegions() const {
+    const std::lock_guard lock{regions_mutex};
+    return regions;
+  }
+
   bool TryGetMetricName(const tstring &id, tstring &name_out) const;
 
   bool GetImageAt(const TCHAR *const layer, BrokenDateTime fctime,
@@ -84,11 +89,24 @@ protected:
   bool inited_layers;
   bool inited_lastupdates;
   mutable Mutex metrics_mutex;
+
+  /**
+   * The available regions (id to name).  Protected by #regions_mutex, because
+   * a download thread replaces it while the UI thread reads it.
+   */
+  std::map<tstring, tstring> regions;
+  mutable Mutex regions_mutex;
+
   SkysightAPIQueue queue;
   const AllocatedPath cache_path;
 
   void LoadDefaultRegions();
-  
+
+  /**
+   * Request a new region list if the cached file is more than 24 hours old.
+   */
+  void RefreshRegionsIfStale();
+
   bool IsLoggedIn();
   void OnTimer();
   inline const tstring

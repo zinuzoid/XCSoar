@@ -223,9 +223,6 @@ SkysightAPI::SkysightAPI(tstring _region)
   LoadDefaultRegions();
 
   region = (_region.empty()) ? "EUROPE" : _region;
-  if (regions.find(region) == regions.end()) {
-    region = "EUROPE";
-  }
 
   inited_layers = false;
   inited_lastupdates = false;
@@ -240,7 +237,9 @@ SkysightAPI::FetchInitialData(tstring email, tstring password,
 
   queue.SetCredentials(email.c_str(), password.c_str());
 
+  // Start with the cached region list, if any, and update it later
   GetData(SkysightCallType::Regions, cb);
+  RefreshRegionsIfStale();
 
   // Check for maintenance actions every 15 mins
   timer.Schedule(std::chrono::milliseconds(900000));
@@ -298,60 +297,62 @@ bool
 SkysightAPI::ParseRegions(const SkysightRequestArgs &args,
 			  const tstring &result)
 {
+  std::map<tstring, tstring> new_regions;
+
   boost::property_tree::ptree details;
-  
-  if (!GetResult(args, result.c_str(), details)) {
-    LoadDefaultRegions();
-    return false;
-  }
-
-  regions.clear();
-
-  bool success = false;
-  
-  for (auto &i: details) {
-    boost::property_tree::ptree &node = i.second;
-    auto id = node.find("id");
-    auto name = node.find("name");
-    if (id != node.not_found()) {
-      regions.insert(std::pair<tstring, tstring>(id->second.data(),
-						 name->second.data()));
-      success = true;
+  if (GetResult(args, result.c_str(), details)) {
+    for (auto &i: details) {
+      boost::property_tree::ptree &node = i.second;
+      auto id = node.find("id");
+      auto name = node.find("name");
+      if (id != node.not_found() && name != node.not_found())
+        new_regions.emplace(id->second.data(), name->second.data());
     }
   }
 
+  const bool success = !new_regions.empty();
   if (success) {
-    inited_regions = true;
-  } else { //fall back to defaults
-    LoadDefaultRegions();
-    return false;
+    /* the user's region is kept even if the server doesn't list it: Skysight
+       and the settings refer to it, so silently using another one here would
+       download files nobody looks for */
+    if (new_regions.find(region) == new_regions.end())
+      LogFormat("Skysight: region '%s' is not in the region list",
+                region.c_str());
+
+    const std::lock_guard lock{regions_mutex};
+    regions = std::move(new_regions);
+  } else {
+    /* keep the list we have, but don't use this file again */
+    LogFormat("Skysight: failed to parse the region list");
+    File::Delete(Path(args.path.c_str()));
   }
 
-  //region loaded from settings is not in our regions list. Fall back to Europe.
-  if (regions.find(region) == regions.end()) {
-    region = "EUROPE";
-    return false;
-  }
+  inited_regions = true;
 
-  if (success) {
-    if (!inited_layers)
-      GetData(SkysightCallType::Layers, args.cb);
-    else
-       MakeCallback(args.cb, result.c_str(), success, _T(""), 0);
+  if (!inited_layers)
+    GetData(SkysightCallType::Layers, args.cb);
+  else
+    MakeCallback(args.cb, result.c_str(), success, _T(""), 0);
 
-    inited_regions = true;
-    return true;
-  }
-  
-  MakeCallback(args.cb, _T(""), success, _T(""), 0);
-  return false; 
+  return success;
 }
 
 void
 SkysightAPI::LoadDefaultRegions()
 {
+  const std::lock_guard lock{regions_mutex};
   for (auto r = skysight_region_defaults; r->id != nullptr; ++r)
-    regions.emplace(std::pair<tstring, tstring>(r->id, r->name));
+    regions.emplace(r->id, r->name);
+}
+
+void
+SkysightAPI::RefreshRegionsIfStale()
+{
+  const auto path = GetPath(SkysightCallType::Regions);
+  if (File::Exists(path) &&
+      File::GetLastModification(path) + std::chrono::days(1) <
+      std::chrono::system_clock::now())
+    GetData(SkysightCallType::Regions, nullptr, true);
 }
 
 bool
@@ -724,8 +725,7 @@ SkysightAPI::OnTimer()
   // various maintenance acions
 
   //refresh regions cache file if > 24h old
-  if (File::Exists(regions_path) && ((uint64_t)std::chrono::system_clock::to_time_t(regions_tp + std::chrono::days(1)) < now_tt))
-    GetData(SkysightCallType::Regions, nullptr, true);
+  RefreshRegionsIfStale();
 
   //refresh layers cache file if > 24h old
   if (File::Exists(layers_path) && ((uint64_t)std::chrono::system_clock::to_time_t(layers_tp + std::chrono::days(1)) < now_tt))

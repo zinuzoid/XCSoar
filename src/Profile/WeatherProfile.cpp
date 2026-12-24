@@ -20,6 +20,10 @@ namespace Profile {
     map.Get(ProfileKeys::SkysightEmail, settings.email);
     map.Get(ProfileKeys::SkysightPassword, settings.password);
     map.Get(ProfileKeys::SkysightRegion, settings.region);
+
+    /* Skysight has merged these two regions into one */
+    if (settings.region == _T("WEST_US") || settings.region == _T("EAST_US"))
+      settings.region = _T("US");
   }  
 }
 
