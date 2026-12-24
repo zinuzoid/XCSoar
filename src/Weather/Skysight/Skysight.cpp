@@ -42,6 +42,7 @@ Copyright_License {
 #include "LogFile.hpp"
 #include "time/BrokenDateTime.hpp"
 #include <memory>
+#include <utility>
 #ifdef ENABLE_OPENGL
 #include "MapWindow/OverlayBitmap.hpp"
 #endif
@@ -382,12 +383,38 @@ void
 Skysight::APIInited(__attribute__((unused)) const tstring details, __attribute__((unused)) const bool success,
             __attribute__((unused)) const tstring layer_id, __attribute__((unused)) const uint64_t time_index)
 {
-  if (!self || !self->api)
+  if (!self)
     return;
 
-  if (self->api->NumMetrics() > 0) {
-    self->LoadActiveMetrics();
-    self->Render(true);
+  /* we're usually on a download thread here, but loading the overlay needs
+     the UI thread, because it creates and destroys OpenGL textures */
+  {
+    const std::lock_guard lock{self->pending_mutex};
+    self->pending_init = true;
+  }
+
+  self->notify.SendNotification();
+}
+
+void
+Skysight::OnNotification() noexcept
+{
+  bool init;
+  std::vector<tstring> layers;
+
+  {
+    const std::lock_guard lock{pending_mutex};
+    init = std::exchange(pending_init, false);
+    layers = std::exchange(pending_layers, {});
+  }
+
+  for (const auto &i : layers)
+    if (displayed_metric == i.c_str())
+      update_flag = true;
+
+  if (init && api->NumMetrics() > 0) {
+    LoadActiveMetrics();
+    Render(true);
   }
 }
 
@@ -534,8 +561,14 @@ Skysight::DownloadComplete(__attribute__((unused)) const tstring details, const 
   self->SetActveMetricUpdateState(layer_id, false);
   self->RefreshActiveMetric(layer_id);
 
-  if (success && (self->displayed_metric == layer_id.c_str()))
-    self->update_flag = true;
+  if (success) {
+    {
+      const std::lock_guard lock{self->pending_mutex};
+      self->pending_layers.push_back(layer_id);
+    }
+
+    self->notify.SendNotification();
+  }
 }
 
 bool
@@ -582,6 +615,11 @@ Skysight::GetNow(bool use_system_time)
 bool
 Skysight::DisplayActiveMetric(const TCHAR *const id)
 {
+#ifdef ENABLE_OPENGL
+  /* without OpenGL, Render() calls this from the DrawThread */
+  assert(InMainThread());
+#endif
+
   update_flag = false;
 
   if (!id) {

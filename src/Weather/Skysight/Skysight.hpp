@@ -34,6 +34,7 @@ Copyright_License {
 #include "util/tstring.hpp"
 #include "time/BrokenDateTime.hpp"
 #include "thread/StandbyThread.hpp"
+#include "ui/event/Notify.hpp"
 #include "ui/event/Timer.hpp"
 
 #include "Weather/Skysight/Metrics.hpp"
@@ -67,6 +68,10 @@ public:
   Skysight(CurlGlobal &_curl);
   ~Skysight();
 
+  /**
+   * Callbacks for #SkysightAPI.  They can be called from any thread, and leave
+   * everything that must happen on the UI thread to OnNotification().
+   */
   static void APIInited(const tstring details, const bool success,
 			const tstring layer_id, const uint64_t time_index);
   static void DownloadComplete(const tstring details, const bool success,
@@ -138,6 +143,21 @@ private:
   tstring password;
   bool update_flag = false;
   BrokenDateTime curr_time;
+
+  /**
+   * Results reported by API threads which OnNotification() has not handled
+   * yet.  Protected by #pending_mutex.
+   */
+  Mutex pending_mutex;
+  bool pending_init = false;
+  std::vector<tstring> pending_layers;
+
+  UI::Notify notify{[this]{ OnNotification(); }};
+
+  /**
+   * Handle the pending API results on the UI thread.
+   */
+  void OnNotification() noexcept;
 
   /* virtual methods from class BlackboardListener */
   virtual void OnCalculatedUpdate(const MoreData &basic,
