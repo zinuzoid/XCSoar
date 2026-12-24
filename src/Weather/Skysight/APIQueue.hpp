@@ -36,6 +36,13 @@ class SkysightAPIQueue final {
   std::vector<std::unique_ptr<CDFDecoder>> decode_queue;
   bool is_busy = false;
   bool is_clearing = false;
+
+  /**
+   * Set by StopAll(); no more jobs are accepted.  Protected by
+   * #request_queue_mutex.
+   */
+  bool is_stopped = false;
+
   tstring key;
   uint64_t key_expiry_time = 0;
   tstring email;
@@ -62,7 +69,7 @@ public:
   /**
    * Stop and join all background worker threads and clear the queues.  Must be
    * called before this queue (or the objects the worker callbacks reach into)
-   * is destroyed.
+   * is destroyed.  Jobs added after this call are discarded.
    */
   void StopAll();
 };

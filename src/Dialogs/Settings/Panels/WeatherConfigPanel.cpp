@@ -149,20 +149,31 @@ WeatherConfigPanel::Save(bool &_changed) noexcept
 #endif
 
 #ifdef HAVE_SKYSIGHT
-  changed |= SaveValue(SKYSIGHT_EMAIL, ProfileKeys::SkysightEmail,
-                       settings.skysight.email);
+  bool skysight_changed = false;
 
-  changed |= SaveValue(SKYSIGHT_PASSWORD, ProfileKeys::SkysightPassword,
-                       settings.skysight.password);
+  skysight_changed |= SaveValue(SKYSIGHT_EMAIL, ProfileKeys::SkysightEmail,
+                                settings.skysight.email);
 
-  changed |= SaveValue(SKYSIGHT_REGION, ProfileKeys::SkysightRegion,
-                    settings.skysight.region);        
-  try {
-    DataGlobals::GetSkysight()->Init();
-  } catch (const std::exception &e) {
-    LogFormat("Skysight Init error: %s", e.what());
-  } catch (...) {
-    LogFormat("Skysight Init unknown error");
+  skysight_changed |= SaveValue(SKYSIGHT_PASSWORD,
+                                ProfileKeys::SkysightPassword,
+                                settings.skysight.password);
+
+  skysight_changed |= SaveValue(SKYSIGHT_REGION, ProfileKeys::SkysightRegion,
+                                settings.skysight.region);
+
+  changed |= skysight_changed;
+
+  /* Init() discards all running requests and logs in again, so call it only
+     if necessary */
+  if (auto skysight = DataGlobals::GetSkysight();
+      skysight && skysight_changed) {
+    try {
+      skysight->Init();
+    } catch (const std::exception &e) {
+      LogFormat("Skysight Init error: %s", e.what());
+    } catch (...) {
+      LogFormat("Skysight Init unknown error");
+    }
   }
 #endif
 

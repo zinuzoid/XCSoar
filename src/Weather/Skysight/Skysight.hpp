@@ -103,6 +103,10 @@ public:
   }
 
 
+  /**
+   * (Re-)initialise the API with the current settings.  This blocks until a
+   * running download has finished.
+   */
   void Init();
   bool IsReady(bool force_update = false);
 

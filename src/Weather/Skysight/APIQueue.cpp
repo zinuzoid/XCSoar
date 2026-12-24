@@ -39,8 +39,6 @@ SkysightAPIQueue::~SkysightAPIQueue() {
 void
 SkysightAPIQueue::StopAll()
 {
-  timer.Cancel();
-
   /*
    * Stop and join every background worker thread before its owning
    * std::unique_ptr (and this queue) is destroyed.  A thread still inside
@@ -57,6 +55,13 @@ SkysightAPIQueue::StopAll()
   std::vector<std::unique_ptr<CDFDecoder>> decodes;
   {
     std::lock_guard lock(request_queue_mutex);
+
+    /* a worker which finishes while we wait for it below may try to add
+       another job; that would schedule the timer again, from the wrong
+       thread */
+    is_stopped = true;
+    timer.Cancel();
+
     requests = std::move(request_queue);
     decodes = std::move(decode_queue);
     request_queue.clear();
@@ -82,25 +87,29 @@ SkysightAPIQueue::AddRequest(std::unique_ptr<SkysightAsyncRequest> request,
     }
   }
 
-  {
-    std::lock_guard lock(request_queue_mutex);
-    if (!append_end) {
-      //Login requests jump to the front of the queue
-      request_queue.insert(request_queue.begin(), std::move(request));
-    } else {
-      request_queue.emplace_back(std::move(request));
-    }
-    LogFormat("SkysightAPIQueue::AddRequest request_queue.size(): %zu", request_queue.size());
+  std::lock_guard lock(request_queue_mutex);
+  if (is_stopped)
+    return;
+
+  if (!append_end) {
+    //Login requests jump to the front of the queue
+    request_queue.insert(request_queue.begin(), std::move(request));
+  } else {
+    request_queue.emplace_back(std::move(request));
   }
+  LogFormat("SkysightAPIQueue::AddRequest request_queue.size(): %zu", request_queue.size());
+
   if (!is_busy && !timer.IsActive())
       timer.Schedule(std::chrono::milliseconds(100));
 }
 
 void SkysightAPIQueue::AddDecodeJob(std::unique_ptr<CDFDecoder> &&job) {
-  {
-    std::lock_guard lock(request_queue_mutex);
-    decode_queue.emplace_back(std::move(job));
-  }
+  std::lock_guard lock(request_queue_mutex);
+  if (is_stopped)
+    return;
+
+  decode_queue.emplace_back(std::move(job));
+
   if (!is_busy && !timer.IsActive())
       timer.Schedule(std::chrono::milliseconds(100));
 }

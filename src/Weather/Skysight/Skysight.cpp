@@ -369,6 +369,22 @@ Skysight::~Skysight()
 void
 Skysight::Init()
 {
+  /* this waits for the threads of the previous instance; without it, they
+     would keep running and report their results to the new instance */
+  delete api;
+  api = nullptr;
+
+  notify.ClearNotification();
+  pending_init = false;
+  pending_layers.clear();
+
+  {
+    /* the discarded requests will never report completion */
+    const std::lock_guard lock{active_metrics_mutex};
+    for (auto &i : active_metrics)
+      i.updating = false;
+  }
+
   const auto settings = CommonInterface::GetComputerSettings().weather.skysight;
   region = settings.region.c_str();
   email = settings.email.c_str();
