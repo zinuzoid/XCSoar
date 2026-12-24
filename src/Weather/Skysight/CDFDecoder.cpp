@@ -202,6 +202,11 @@ bool CDFDecoder::Decode()
   TIFFSetField(tf, TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG);
   TIFFSetField(tf, TIFFTAG_PHOTOMETRIC, PHOTOMETRIC_RGB);
 
+  /* the fourth sample is alpha; all pixels are either opaque or completely
+     zero, so the colours are already premultiplied */
+  const uint16_t extra_samples[] = {EXTRASAMPLE_ASSOCALPHA};
+  TIFFSetField(tf, TIFFTAG_EXTRASAMPLES, 1, extra_samples);
+
   TIFFSetField(tf, TIFFTAG_GEOTIEPOINTS, 6, tp_topleft);
   TIFFSetField(tf, TIFFTAG_GEOPIXELSCALE, 3, pix_scale);
 
